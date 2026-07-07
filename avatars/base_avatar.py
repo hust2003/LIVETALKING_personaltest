@@ -230,8 +230,9 @@ class BaseAvatar:
                     '-s', "{}x{}".format(self.width, self.height),
                     '-r', str(25),
                     '-i', '-',
-                    '-pix_fmt', 'yuv420p', 
-                    '-vcodec', "h264",
+                    '-pix_fmt', 'yuv420p',
+                    # mpeg4: software encoder; "h264" may pick h264_v4l2m2m which fails on cloud GPU hosts
+                    '-vcodec', 'mpeg4',
                     f'temp{self.opt.sessionid}.mp4']
         self._record_video_pipe = subprocess.Popen(command, shell=False, stdin=subprocess.PIPE)
 
@@ -251,7 +252,11 @@ class BaseAvatar:
         if self.width == 0:
             self.height, self.width, _ = image.shape
         if self.recording:
-            self._record_video_pipe.stdin.write(image.tobytes()) #tostring()
+            try:
+                self._record_video_pipe.stdin.write(image.tobytes())
+            except BrokenPipeError:
+                logger.error("record video pipe broken; stopping recording")
+                self.recording = False
 
     def record_audio_data(self, frame):
         if self.recording:

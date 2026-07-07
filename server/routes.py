@@ -190,10 +190,18 @@ async def admin_sessions(request):
         return json_error(str(e))
 
 
+async def index_redirect(request):
+    opt = request.app.get("opt")
+    if opt and getattr(opt, "transport", "") == "rtcpush":
+        raise web.HTTPFound('/rtcpushapi.html')
+    raise web.HTTPFound('/index.html')
+
+
 # ─── 路由注册 ──────────────────────────────────────────────────────────────
 
 def setup_routes(app):
     """注册所有路由到 aiohttp app"""
+    app.router.add_get("/", index_redirect)
     app.router.add_post("/human", human)
     app.router.add_post("/humanaudio", humanaudio)
     app.router.add_post("/set_audiotype", set_audiotype)
